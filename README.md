@@ -1,0 +1,2 @@
+# iOS-fake-location
+使用数据线将iPhone连接电脑使用，绕过root与越狱问题，采用GPS拦截与坐标注入方式实现虚拟定位，对标并超越Android上的fake location
