@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="fakeloc" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>fakeloc sample track</name>
+    <time>2026-12-02T00:00:00Z</time>
+  </metadata>
+  <trk>
+    <name>sample walk</name>
+    <trkseg>
+      <trkpt lat="31.230416" lon="121.473701"><ele>5</ele><time>2026-12-02T00:00:00Z</time></trkpt>
+      <trkpt lat="31.231100" lon="121.474200"><ele>5</ele><time>2026-12-02T00:00:10Z</time></trkpt>
+      <trkpt lat="31.231800" lon="121.474900"><ele>5</ele><time>2026-12-02T00:00:20Z</time></trkpt>
+      <trkpt lat="31.232500" lon="121.475600"><ele>5</ele><time>2026-12-02T00:00:30Z</time></trkpt>
+      <trkpt lat="31.233200" lon="121.476300"><ele>5</ele><time>2026-12-02T00:00:40Z</time></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

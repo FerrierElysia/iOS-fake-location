@@ -1,0 +1,22 @@
+# 运行产物与本地依赖（体积大，不入库）
+libs/
+wheels/
+home/
+tmp/
+pipcache/
+venv/
+__pycache__/
+*.py[cod]
+
+# 日志与临时转储
+*.log
+daemon.out
+daemon.err
+*.txt
+_check.js
+
+# 发行包
+*.zip
+
+# 个人位置，默认不入库
+routes/浑南校区田径场.json

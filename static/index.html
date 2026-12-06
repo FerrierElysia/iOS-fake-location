@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>fakeloc · 地图控制台</title>
+<link rel="stylesheet" href="/static/leaflet/leaflet.css">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font:14px/1.5 -apple-system,"Segoe UI","PingFang SC",sans-serif;
+  background:#0b0f14;color:#e6edf3;overflow:hidden}
+#app{display:flex;height:100%}
+#mapwrap{position:relative;flex:1;min-width:0}
+#map{position:absolute;inset:0;background:#11161d}
+#hud{position:absolute;left:12px;top:12px;z-index:500;background:rgba(13,18,24,.88);
+  border:1px solid #232c36;border-radius:10px;padding:8px 12px;font-size:13px;max-width:60%}
+#hud b{color:#3fb950}
+#panel{width:340px;flex:0 0 340px;background:#10161d;border-left:1px solid #232c36;
+  padding:14px;overflow-y:auto}
+h1{font-size:15px;margin:0 0 2px}
+.sub{font-size:11px;color:#8b949e;margin-bottom:12px}
+.card{background:#151b23;border:1px solid #232c36;border-radius:12px;padding:12px;margin-bottom:10px}
+label{font-size:11px;color:#8b949e;display:block;margin-bottom:5px}
+input,select{width:100%;padding:8px;border-radius:8px;border:1px solid #2d3742;
+  background:#0f151c;color:#e6edf3;font-size:14px}
+button{padding:9px;border-radius:9px;border:1px solid transparent;font-size:13px;font-weight:600;
+  background:#238636;color:#fff;cursor:pointer;width:100%}
+button.gray{background:#21262d;color:#c9d1d9;border-color:#2d3742}
+button.blue{background:#1f6feb}
+button.red{background:#8b2c2c}
+button:active{opacity:.8}
+button.on{outline:2px solid #3fb950}
+button.icon{width:26px;height:26px;flex:0 0 26px;padding:0;border-radius:50%;
+  background:#21262d;color:#c9d1d9;border:1px solid #2d3742;font-size:15px;line-height:1}
+.row{display:flex;gap:6px}
+.row>*{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.status{font-size:12px;color:#8b949e}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.bar{height:5px;background:#21262d;border-radius:3px;overflow:hidden;margin:6px 0}
+.bar>i{display:block;height:100%;background:#2f81f7;width:0}
+.ok{color:#3fb950}.bad{color:#f85149}
+.tip{font-size:11px;color:#7d8590;margin-top:6px;line-height:1.45}
+.hr{height:1px;background:#232c36;margin:10px 0}
+.leaflet-container{background:#11161d}
+.leaflet-control-attribution{background:rgba(0,0,0,.5)!important;color:#8b949e!important;font-size:10px!important}
+.leaflet-control-attribution a{color:#58a6ff!important}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="mapwrap">
+    <div id="map"></div>
+    <div id="hud">
+      状态 <b id="conn">连接中…</b> · <span class="mono" id="pos">--</span>
+    </div>
+  </div>
+
+  <aside id="panel">
+    <h1>fakeloc 控制台</h1>
+    <div class="sub">地图 · 手绘轨迹 · 循环播放</div>
+
+    <div class="card">
+      <div class="row" style="align-items:center">
+        <div class="status" id="routeline" style="flex:1">未运行</div>
+        <button class="icon" title="回到起点" onclick="resetToStart()">↺</button>
+      </div>
+      <div class="bar"><i id="prog"></i></div>
+      <div class="status" id="err" style="color:#f85149"></div>
+      <div class="tip">空闲时自动关闭会话；点「设为此位置」或「开始」会自动连接。</div>
+    </div>
+
+    <div class="card">
+      <label>搜索地点</label>
+      <div class="row">
+        <input id="q" placeholder="外滩 / 西湖 / 天安门" onkeydown="if(event.key==='Enter')doSearch()">
+        <button class="blue" style="flex:0 0 74px" onclick="doSearch()">搜索</button>
+      </div>
+      <div style="height:6px"></div>
+      <select id="results" onchange="pickResult()">
+        <option value="">— 搜索结果 —</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <label>操作模式</label>
+      <div class="grid2">
+        <button id="mSet" class="gray on" onclick="setMode('set')">设点</button>
+        <button id="mDraw" class="gray" onclick="setMode('draw')">画线</button>
+      </div>
+      <div class="tip" id="modetip">点地图任意位置，把手机定位设到那里。</div>
+      <div class="hr"></div>
+      <label>坐标（WGS-84）</label>
+      <div class="row">
+        <input id="lat" inputmode="decimal" placeholder="纬度">
+        <input id="lng" inputmode="decimal" placeholder="经度">
+      </div>
+      <div style="height:6px"></div>
+      <button onclick="setFromInput()">设为此位置</button>
+      <div style="height:6px"></div>
+      <select id="preset" onchange="pickPreset()">
+        <option value="">— 常用地点 —</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <label>绘制的轨迹 <span class="mono" id="drawinfo">0 点 / 0 m</span></label>
+      <div class="grid3">
+        <button class="gray" onclick="undoPoint()">撤销</button>
+        <button class="gray" onclick="clearPath()">清空</button>
+        <button class="blue" onclick="saveRoute()">保存</button>
+      </div>
+      <div class="hr"></div>
+      <label>模拟模式</label>
+      <div class="grid3">
+        <button id="mRun" class="gray on" onclick="setMotion('running')">跑步</button>
+        <button id="mBike" class="gray" onclick="setMotion('cycling')">骑行</button>
+        <button id="mDrive" class="gray" onclick="setMotion('driving')">驾车</button>
+      </div>
+      <div style="height:8px"></div>
+      <label>速度 km/h</label>
+      <div class="row">
+        <input id="speed" type="number" value="5" min="0.5" step="0.5">
+        <select id="loop" style="flex:0 0 96px">
+          <option value="1">循环</option>
+          <option value="0">单次</option>
+        </select>
+      </div>
+      <div style="height:6px"></div>
+      <div class="grid2">
+        <button onclick="play()">开始</button>
+        <button class="gray" onclick="act('pause')">暂停</button>
+      </div>
+      <div style="height:6px"></div>
+      <div class="grid2">
+        <button class="gray" onclick="act('resume')">继续</button>
+        <button class="red" onclick="act('stop')">停止</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <label>已保存路线</label>
+      <select id="routes" onchange="loadRoute()">
+        <option value="">— 选择 —</option>
+      </select>
+      <div style="height:6px"></div>
+      <div class="grid2">
+        <button class="gray" onclick="renameRoute()">重命名</button>
+        <button class="red" onclick="deleteRoute()">删除</button>
+      </div>
+      <div class="tip" id="hint"></div>
+    </div>
+
+    <div class="card">
+      <button class="gray" onclick="clearLoc()">恢复真实定位</button>
+      <div class="hr"></div>
+      <label>底图</label>
+      <select id="src" onchange="setSource(this.value)">
+        <option value="gaode">高德（GCJ-02，国内可用）</option>
+        <option value="osm">OpenStreetMap（WGS-84）</option>
+      </select>
+    </div>
+  </aside>
+</div>
+
+<script src="/static/leaflet/leaflet.js"></script>
+<script>
+/* ---------- WGS-84 <-> GCJ-02 ---------- */
+const PI=Math.PI, AXIS=6378245.0, EE=0.00669342162296594323;
+function outOfChina(lat,lng){return lng<72.004||lng>137.8347||lat<0.8293||lat>55.8271;}
+function tLat(x,y){let r=-100+2*x+3*y+0.2*y*y+0.1*x*y+0.2*Math.sqrt(Math.abs(x));
+  r+=(20*Math.sin(6*x*PI)+20*Math.sin(2*x*PI))*2/3;
+  r+=(20*Math.sin(y*PI)+40*Math.sin(y/3*PI))*2/3;
+  r+=(160*Math.sin(y/12*PI)+320*Math.sin(y*PI/30))*2/3;return r;}
+function tLng(x,y){let r=300+x+2*y+0.1*x*x+0.1*x*y+0.1*Math.sqrt(Math.abs(x));
+  r+=(20*Math.sin(6*x*PI)+20*Math.sin(2*x*PI))*2/3;
+  r+=(20*Math.sin(x*PI)+40*Math.sin(x/3*PI))*2/3;
+  r+=(150*Math.sin(x/12*PI)+300*Math.sin(x/30*PI))*2/3;return r;}
+function wgs2gcj(lat,lng){
+  if(outOfChina(lat,lng))return [lat,lng];
+  let dLat=tLat(lng-105,lat-35), dLng=tLng(lng-105,lat-35);
+  const rad=lat/180*PI; let m=Math.sin(rad); m=1-EE*m*m; const sm=Math.sqrt(m);
+  dLat=(dLat*180)/((AXIS*(1-EE))/(m*sm)*PI);
+  dLng=(dLng*180)/(AXIS/sm*Math.cos(rad)*PI);
+  return [lat+dLat,lng+dLng];
+}
+function gcj2wgs(lat,lng){
+  if(outOfChina(lat,lng))return [lat,lng];
+  let wlat=lat,wlng=lng;
+  for(let i=0;i<3;i++){const g=wgs2gcj(wlat,wlng);wlat+=lat-g[0];wlng+=lng-g[1];}
+  return [wlat,wlng];
+}
+function hav(a,b,c,d){const R=6371000,p1=a*PI/180,p2=c*PI/180;
+  const dp=p2-p1,dl=(d-b)*PI/180;
+  const h=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;
+  return 2*R*Math.asin(Math.min(1,Math.sqrt(h)));}
+
+/* ---------- map ---------- */
+let source='gaode';
+const map=L.map('map',{zoomControl:true}).setView([31.2304,121.4737],14);
+let tiles=null, pathLine=null, curDot=null, startDot=null, pts=[];
+let travelLine=null, cum=[0], total=0, curProgress=0;
+let curWgs=null;                 // must be initialised before setSource() runs
+window.addEventListener('error',function(e){ hint('脚本错误: '+e.message); });
+function toMap(lat,lng){return source==='gaode'?wgs2gcj(lat,lng):[lat,lng];}
+function fromMap(lat,lng){return source==='gaode'?gcj2wgs(lat,lng):[lat,lng];}
+function setSource(s){
+  source=s;
+  if(tiles) map.removeLayer(tiles);
+  if(s==='gaode'){
+    tiles=L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',
+      {subdomains:'1234',maxZoom:18,attribution:'&copy; 高德地图'});
+  }else{
+    tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      {maxZoom:19,attribution:'&copy; OpenStreetMap'});
+  }
+  tiles.addTo(map);
+  renderPath(); paintCurrent();
+}
+setSource('gaode');
+
+/* ---------- draw ---------- */
+let mode='set', drawing=false, moved=false, startLL=null;
+function setMode(m){
+  mode=m; drawing=false; startLL=null;
+  document.getElementById('mSet').className='gray'+(m==='set'?' on':'');
+  document.getElementById('mDraw').className='gray'+(m==='draw'?' on':'');
+  document.getElementById('modetip').textContent = m==='set'
+    ? '点地图任意位置，把手机定位设到那里。'
+    : '按住鼠标拖动即可手绘轨迹；单击可追加一个拐点。';
+  map.dragging[m==='draw'?'disable':'enable']();
+}
+function addPt(latlng){
+  const w=fromMap(latlng.lat,latlng.lng);
+  const last=pts[pts.length-1];
+  if(last && hav(last[0],last[1],w[0],w[1])<3) return;
+  pts.push(w); renderPath();
+}
+map.on('mousedown',e=>{
+  if(mode!=='draw'||(e.originalEvent&&e.originalEvent.button!==0))return;
+  drawing=true;moved=false;startLL=e.latlng;
+});
+map.on('mousemove',e=>{
+  if(!drawing)return;
+  if(!moved){moved=true;pts=[];}   /* a real drag starts a fresh stroke */
+  addPt(e.latlng);
+});
+window.addEventListener('mouseup',()=>{
+  if(!drawing)return;
+  drawing=false;
+  if(!moved&&startLL) addPt(startLL);  /* a plain click appends one vertex */
+  startLL=null;renderPath();
+});
+map.on('click',e=>{
+  if(mode==='set') doSet(...fromMap(e.latlng.lat,e.latlng.lng));
+});
+function renderPath(){
+  if(pathLine){map.removeLayer(pathLine);pathLine=null;}
+  if(travelLine){map.removeLayer(travelLine);travelLine=null;}
+  if(startDot){map.removeLayer(startDot);startDot=null;}
+  const mp=pts.map(p=>toMap(p[0],p[1]));
+  if(mp.length>1){
+    pathLine=L.polyline(mp,{color:'#2f81f7',weight:4,opacity:.35}).addTo(map);
+  }
+  if(mp.length){
+    startDot=L.circleMarker(mp[0],{radius:6,color:'#3fb950',fillColor:'#3fb950',fillOpacity:1}).addTo(map);
+  }
+  cum=[0];total=0;
+  for(let i=1;i<pts.length;i++){total+=hav(pts[i-1][0],pts[i-1][1],pts[i][0],pts[i][1]);cum.push(total);}
+  document.getElementById('drawinfo').textContent = pts.length+' 点 / '+Math.round(total)+' m';
+  if(curProgress>0) drawTravel(curProgress*total);
+}
+
+/* walked part of the route, drawn on top of the full path */
+function drawTravel(dist){
+  if(travelLine){map.removeLayer(travelLine);travelLine=null;}
+  if(pts.length<2||!(dist>0))return;
+  const segs=[[pts[0][0],pts[0][1]]];
+  for(let i=1;i<pts.length;i++){
+    if(cum[i]<=dist){segs.push([pts[i][0],pts[i][1]]);continue;}
+    const t=(dist-cum[i-1])/Math.max(1e-9,cum[i]-cum[i-1]);
+    segs.push([pts[i-1][0]+(pts[i][0]-pts[i-1][0])*t,
+               pts[i-1][1]+(pts[i][1]-pts[i-1][1])*t]);
+    break;
+  }
+  travelLine=L.polyline(segs.map(p=>toMap(p[0],p[1])),
+    {color:'#f0883e',weight:5,opacity:.95}).addTo(map);
+}
+function undoPoint(){pts.pop();renderPath();}
+function clearPath(){pts=[];renderPath();}
+function saveRoute(){
+  if(pts.length<2)return hint('至少画两个点再保存');
+  const name=prompt('路线名称','我的路线 '+new Date().toLocaleTimeString());
+  if(!name)return;
+  api('save',{name,points:pts,loop:document.getElementById('loop').value==='1'})
+    .then(r=>{hint(r.saved?('已保存：'+r.saved):'');refreshRoutes(r);});
+}
+function play(){
+  if(pts.length<2)return hint('先画一条轨迹，或从"已保存路线"载入');
+  api('start',{points:pts,label:'手绘路线',
+    loop:document.getElementById('loop').value==='1',
+    mode:motionMode,
+    speed_kmh:parseFloat(document.getElementById('speed').value)||MODE_SPEED[motionMode]});
+}
+const MODE_SPEED={running:10,cycling:20,driving:50};
+let motionMode='running';
+function setMotion(m){
+  motionMode=m;
+  document.getElementById('mRun').className='gray'+(m==='running'?' on':'');
+  document.getElementById('mBike').className='gray'+(m==='cycling'?' on':'');
+  document.getElementById('mDrive').className='gray'+(m==='driving'?' on':'');
+  document.getElementById('speed').value=MODE_SPEED[m];
+  api('mode',{mode:m});
+}
+async function deleteRoute(){
+  const sel=document.getElementById('routes');
+  if(!sel.value)return hint('先选一条路线');
+  if(!confirm('删除路线 '+sel.value+' ？'))return;
+  const r=await api('delete',{name:sel.value});
+  if(r&&r.deleted){hint('已删除 '+r.deleted);sel.dataset.sig='';sel.value='';refreshRoutes(r);}
+}
+async function renameRoute(){
+  const sel=document.getElementById('routes');
+  if(!sel.value)return hint('先选一条路线');
+  const name=prompt('新的路线名称',sel.value.replace(/\.json$/i,''));
+  if(!name)return;
+  const r=await api('rename',{name:sel.value,new_name:name});
+  if(r&&r.renamed){hint('已重命名为 '+r.renamed);sel.dataset.sig='';sel.value='';refreshRoutes(r);}
+}
+
+/* ---------- current position ---------- */
+function paintCurrent(){
+  if(!curWgs)return;
+  const mp=toMap(curWgs[0],curWgs[1]);
+  if(!curDot){
+    curDot=L.circleMarker(mp,{radius:9,color:'#ffffff',weight:3,fillColor:'#ff7b72',fillOpacity:.95}).addTo(map);
+  }else{
+    curDot.setLatLng(mp);
+    if(curDot.bringToFront)curDot.bringToFront();
+  }
+}
+
+/* ---------- api ---------- */
+async function api(action,extra){
+  const body=Object.assign({action},extra||{});
+  const r=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json();
+  if(j.error&&j.error!==null)hint(j.error);
+  render(j); return j;
+}
+function act(a){return api(a);}
+function resetToStart(){
+  api('reset').then(function(r){ if(r&&r.reset) hint('已回到起点'); });
+}
+function clearLoc(){
+  hint('正在恢复真实定位…');
+  api('clear').then(function(r){
+    hint(r&&r.cleared?'已恢复真实定位（模拟会话已关闭）':'恢复失败，请插线后重试，或重启手机');
+  });
+}
+function doSet(lat,lng){
+  document.getElementById('lat').value=lat.toFixed(6);
+  document.getElementById('lng').value=lng.toFixed(6);
+  curWgs=[lat,lng];paintCurrent();
+  api('set',{lat,lng});
+}
+function setFromInput(){
+  const lat=parseFloat(document.getElementById('lat').value);
+  const lng=parseFloat(document.getElementById('lng').value);
+  if(isNaN(lat)||isNaN(lng))return hint('坐标无效');
+  doSet(lat,lng);
+}
+function hint(t){document.getElementById('hint').textContent=t||'';}
+function render(s){
+  document.getElementById('conn').textContent=s.connected?'已连接':'未连接';
+  document.getElementById('conn').className=s.connected?'ok':'bad';
+  if(s.lat!=null){curWgs=[s.lat,s.lng];paintCurrent();
+    document.getElementById('pos').textContent=s.lat.toFixed(6)+', '+s.lng.toFixed(6);}
+  else{curWgs=null;if(curDot){map.removeLayer(curDot);curDot=null;}
+    document.getElementById('pos').textContent='--';}
+  document.getElementById('prog').style.width=((s.progress||0)*100).toFixed(1)+'%';
+  curProgress=s.progress||0;
+  if(pts.length>1) drawTravel(curProgress*(total||0));
+  let extra='';
+  const mo=s.motion||{};
+  if(mo.mode==='running'&&mo.speed_kmh>0.5){
+    const p=mo.pace||0, mm=Math.floor(p), ss=Math.round((p-mm)*60);
+    extra=' · 配速 '+mm+"'"+((ss<10?'0':'')+ss)+'" · 步频 '+mo.cadence;
+  }else if(mo.mode&&mo.speed_kmh>=0){
+    extra=' · '+(mo.speed_kmh||0).toFixed(1)+' km/h';
+  }
+  document.getElementById('routeline').textContent=s.route
+    ? s.route+' · '+(s.playing?'运行中':(s.paused?'已暂停':'已停止'))+' · '+
+      (s.distance_m/1000).toFixed(2)+'/'+(s.total_m/1000).toFixed(2)+' km · '+(s.loop?'循环':'单次')+extra
+    : '未运行';
+  if(s.error)hint(s.error);
+  refreshRoutes(s);
+  refreshPresets(s);
+}
+function refreshRoutes(s){
+  if(!s.routes)return;
+  const sel=document.getElementById('routes');
+  if(sel.dataset.sig===s.routes.join('|'))return;
+  sel.dataset.sig=s.routes.join('|');
+  sel.innerHTML='<option value="">— 选择 —</option>'+s.routes.map(r=>`<option>${r}</option>`).join('');
+}
+function refreshPresets(s){
+  if(!s.presets)return;
+  const sel=document.getElementById('preset');
+  if(sel.dataset.sig)return;
+  sel.dataset.sig='1';
+  sel.innerHTML='<option value="">— 常用地点 —</option>'+
+    s.presets.map((p,i)=>`<option value="${i}">${p.name}</option>`).join('');
+  sel._presets=s.presets;
+}
+function pickPreset(){
+  const sel=document.getElementById('preset');
+  if(!sel.value)return;
+  const p=(sel._presets||[])[Number(sel.value)];
+  if(!p)return;
+  doSet(p.lat,p.lng);
+  sel.value='';
+}
+let searchHits=[];
+async function doSearch(){
+  const q=document.getElementById('q').value.trim();
+  if(!q)return hint('先输入地名');
+  const sel=document.getElementById('results');
+  sel.innerHTML='<option value="">搜索中…</option>';
+  try{
+    const r=await fetch('/api/search?q='+encodeURIComponent(q));
+    const j=await r.json();
+    if(j.error){sel.innerHTML='<option value="">—</option>';return hint(j.error);}
+    if(!j.length){sel.innerHTML='<option value="">没有结果</option>';return;}
+    searchHits=j;
+    sel.innerHTML='<option value="">— 选择结果即定位 —</option>'+
+      j.map((p,i)=>'<option value="'+i+'">'+p.name+'</option>').join('');
+    hint('找到 '+j.length+' 个地点');
+  }catch(e){hint('搜索失败: '+e.message);}
+}
+function pickResult(){
+  const sel=document.getElementById('results');
+  if(sel.value==='')return;
+  const p=searchHits[Number(sel.value)];
+  if(!p)return;
+  doSet(p.lat,p.lng);
+  map.flyTo(toMap(p.lat,p.lng),16);
+  sel.value='';
+  hint('已定位到 '+p.name);
+}
+async function loadRoute(){
+  const name=document.getElementById('routes').value;
+  if(!name)return;
+  const r=await fetch('/api/route?name='+encodeURIComponent(name));
+  if(!r.ok)return hint('读取失败');
+  const j=await r.json();
+  pts=j.points.map(p=>[p.lat,p.lng]);
+  renderPath();
+  if(pts.length){
+    const c=toMap(pts[0][0],pts[0][1]);
+    map.setView(c,Math.max(map.getZoom(),14));
+  }
+  document.getElementById('speed').value=j.loop?document.getElementById('speed').value:document.getElementById('speed').value;
+  hint('已载入 '+j.name+'（'+pts.length+' 点）');
+}
+async function poll(){
+  try{const r=await fetch('/api/state');render(await r.json());}catch(e){}
+}
+poll(); setInterval(poll,1000);
+</script>
+</body>
+</html>
