@@ -34,20 +34,23 @@ for _p in (_LIBS, os.path.join(_LIBS, "win32"), os.path.join(_LIBS, "win32", "li
            os.path.join(_LIBS, "win32comext")):
     if os.path.isdir(_p) and _p not in sys.path:
         sys.path.insert(0, _p)
-_dll = os.path.join(_LIBS, "pywin32_system32")
-if os.path.isdir(_dll):
-    try:
-        os.add_dll_directory(_dll)
-    except Exception:
-        pass
-    os.environ["PATH"] = _dll + os.pathsep + os.environ.get("PATH", "")
+if sys.platform == "win32":
+    _dll = os.path.join(_LIBS, "pywin32_system32")
+    if os.path.isdir(_dll):
+        try:
+            os.add_dll_directory(_dll)
+        except Exception:
+            pass
+        os.environ["PATH"] = _dll + os.pathsep + os.environ.get("PATH", "")
 _home = os.path.join(ROOT, "home")
 os.makedirs(_home, exist_ok=True)
-os.environ["USERPROFILE"] = _home
+if sys.platform == "win32":
+    os.environ["USERPROFILE"] = _home
 os.environ["HOME"] = _home
 sys.path.insert(0, ROOT)
 
 import fakeloc_engine as eng  # noqa: E402
+import plat  # noqa: E402
 
 STATIC = os.path.join(ROOT, "static")
 
@@ -82,10 +85,10 @@ def lan_ips():
 
 def user_routes_dir():
     """Where the user's own saved routes live (survives package upgrades)."""
-    for base in (os.environ.get("LOCALAPPDATA"), os.path.join(ROOT, "home")):
+    for base in (plat.user_data_dir(), os.path.join(ROOT, "home")):
         if not base:
             continue
-        d = os.path.join(base, "fakeloc", "routes")
+        d = os.path.join(base, "routes")
         try:
             os.makedirs(d, exist_ok=True)
             return d
@@ -477,39 +480,24 @@ async def idle_close(app, idle_seconds=90):
 
 
 def copy_to_clipboard(text):
-    try:
-        subprocess.run(["clip"], input=text.encode("ascii", "ignore"), check=False,
-                       timeout=5)
-        return True
-    except Exception:
-        return False
+    return plat.copy_to_clipboard(text)
 
 
 def open_browser(url):
     """Open the URL with the default browser.
 
     Only used when the caller explicitly asks for it.  We deliberately do not
-    auto-launch: if the machine has an Edge/Chrome instance running as
-    administrator, a normal process cannot hand it a URL and the browser shows a
-    “现有实例正在以提升的权限运行” dialog instead of the page.
+    auto-launch: on Windows, if the machine has an Edge/Chrome instance running
+    as administrator, a normal process cannot hand it a URL and the browser shows
+    a “现有实例正在以提升的权限运行” dialog instead of the page.
     """
-    elevated = False
-    try:
-        import ctypes
-        elevated = bool(ctypes.windll.shell32.IsUserAnAdmin())
-    except Exception:
-        pass
-
-    if elevated:
+    if plat.is_elevated():
         print("[!] 当前以管理员权限运行，无法把地址交给普通权限的浏览器。")
         print("    请手动打开上面的地址。")
         return False
 
-    try:
-        os.startfile(url)
+    if plat.open_url(url):
         return True
-    except Exception:
-        pass
     try:
         import webbrowser
         webbrowser.open(url)

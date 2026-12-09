@@ -32,25 +32,28 @@ for _s in (sys.stdout, sys.stderr):
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 LIBS = os.path.join(ROOT, "libs")
+# Windows-only fallback to the development machine's runtime; elsewhere the
+# interpreter that launched this script is used.
 BUNDLED_PY = r"C:\Users\0\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe"
 
 # In-process imports (route replay, daemon) need the extracted wheels on
-# sys.path plus pywin32's DLL directory; child processes get PYTHONPATH from
-# env() instead.
+# sys.path; on Windows pywin32 also needs its DLL directory registered.
 for _p in (LIBS, os.path.join(LIBS, "win32"), os.path.join(LIBS, "win32", "lib"),
            os.path.join(LIBS, "win32comext")):
     if os.path.isdir(_p) and _p not in sys.path:
         sys.path.append(_p)
-_dll = os.path.join(LIBS, "pywin32_system32")
-if os.path.isdir(_dll):
-    try:
-        os.add_dll_directory(_dll)
-    except Exception:
-        pass
-    os.environ["PATH"] = _dll + os.pathsep + os.environ.get("PATH", "")
+if sys.platform == "win32":
+    _dll = os.path.join(LIBS, "pywin32_system32")
+    if os.path.isdir(_dll):
+        try:
+            os.add_dll_directory(_dll)
+        except Exception:
+            pass
+        os.environ["PATH"] = _dll + os.pathsep + os.environ.get("PATH", "")
 _home = os.path.join(ROOT, "home")
 os.makedirs(_home, exist_ok=True)
-os.environ["USERPROFILE"] = _home
+if sys.platform == "win32":
+    os.environ["USERPROFILE"] = _home
 os.environ["HOME"] = _home
 
 GREEN, RED, YELLOW, DIM, RESET = "\033[32m", "\033[31m", "\033[33m", "\033[2m", "\033[0m"

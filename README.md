@@ -30,7 +30,21 @@
 
 整合包内置 Python 运行时与全部依赖，**无需安装任何环境**。
 
-### 方式二：从源码运行（开发者）
+### 方式二：macOS
+
+```bash
+git clone https://github.com/FerrierElysia/iOS-fake-location
+cd iOS-fake-location
+chmod +x start.command fakeloc.command
+./start.command
+```
+
+首次运行会自动安装依赖。详见 **[MACOS.md](MACOS.md)**（含未验证项清单）。
+
+> macOS 版代码已适配（平台分支、`pbcopy`/`open`、`~/Library/Application Support`），
+> 但尚未在真机上验证；Windows 版为完整实测版本。
+
+### 方式三：从源码运行（Windows，开发者）
 
 ```bat
 git clone https://github.com/FerrierElysia/iOS-fake-location
@@ -45,9 +59,10 @@ python fakelocd.py --port 8765
 
 ## 环境要求
 
-- Windows 10 / 11（64 位）
+- Windows 10 / 11（64 位）或 macOS 12+
 - iPhone，**iOS 17.4 及以上**（已在 iOS 18.7 实测），已开启**开发者模式**
-- 电脑装有苹果 USB 驱动（iTunes 或 Microsoft Store 的 Apple Devices）
+- Windows：装有苹果 USB 驱动（iTunes 或 Microsoft Store 的 Apple Devices）
+  （macOS 自带驱动，无需安装）
 - 数据线一根（必须是数据线，只能充电的线不行）
 
 ## 命令行
