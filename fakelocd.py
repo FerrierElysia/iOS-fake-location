@@ -84,13 +84,21 @@ def lan_ips():
 
 
 def user_routes_dir():
-    """Where the user's own saved routes live (survives package upgrades)."""
+    """Where the user's own saved routes live (survives package upgrades).
+
+    A directory can exist yet still be unwritable (roaming profiles, enterprise
+    policy, redirected AppData), so probe with a real file before trusting it.
+    """
     for base in (plat.user_data_dir(), os.path.join(ROOT, "home")):
         if not base:
             continue
         d = os.path.join(base, "routes")
         try:
             os.makedirs(d, exist_ok=True)
+            probe = os.path.join(d, ".write_probe")
+            with open(probe, "w", encoding="utf-8") as f:
+                f.write("")
+            os.remove(probe)
             return d
         except Exception:
             continue
