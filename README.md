@@ -1,4 +1,4 @@
-﻿# fakeloc
+# fakeloc
 
 **在地图上点一下，iPhone 的定位就在那儿。**
 不需要越狱，不需要装手机 App，不修改系统——插上数据线，打开网页即用。
@@ -46,7 +46,7 @@ python fakelocd.py --port 8765
 ## 环境要求
 
 - Windows 10 / 11（64 位）
-- iPhone，iOS 16 及以上，已开启**开发者模式**
+- iPhone，**iOS 17.4 及以上**（已在 iOS 18.7 实测），已开启**开发者模式**
 - 电脑装有苹果 USB 驱动（iTunes 或 Microsoft Store 的 Apple Devices）
 - 数据线一根（必须是数据线，只能充电的线不行）
 

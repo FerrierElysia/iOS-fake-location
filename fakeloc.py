@@ -335,10 +335,14 @@ def cmd_doctor(_: argparse.Namespace) -> int:
     dev = devs[0].get("UniqueDeviceID") or devs[0].get("Identifier")
     ver = str(devs[0].get("ProductVersion", ""))
     print(f"  {devs[0].get('DeviceName', 'iPhone')} · iOS {ver or '?'} · {dev}")
-    m = re.match(r"(\d+)", ver)
-    if m and int(m.group(1)) < 16:
-        print(f"{YELLOW}! iOS 16 以下走 lockdown 通道，本工具的 DVT 路径不适用{RESET}")
-        ok = False
+    m = re.match(r"(\d+)(?:\.(\d+))?", ver)
+    if m:
+        major, minor = int(m.group(1)), int(m.group(2) or 0)
+        if (major, minor) < (17, 4):
+            print(f"{RED}✗ iOS {ver} 低于本工具要求的最低版本 17.4{RESET}")
+            print(f"{DIM}  iOS 17.0–17.3 没有 CoreDeviceProxy，无法建立免提权隧道；")
+            print(f"  iOS 16 及以下走 lockdown 通道，本工具未实现。{RESET}")
+            ok = False
 
     r = pmd3(["amfi", "developer-mode-status"], device=dev, timeout=90)
     status = (r.stdout or "").strip().lower()
@@ -357,7 +361,7 @@ def cmd_doctor(_: argparse.Namespace) -> int:
 
 
 def main() -> int:
-    p = argparse.ArgumentParser(prog="fakeloc", description="iPhone 模拟定位工具（iOS 16+ / 无需越狱）")
+    p = argparse.ArgumentParser(prog="fakeloc", description="iPhone 模拟定位工具（iOS 17.4+ / 无需越狱）")
     p.add_argument("--udid", help="多设备时指定 UDID")
     sub = p.add_subparsers(dest="cmd")
 
