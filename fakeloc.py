@@ -106,9 +106,20 @@ def parse_devices() -> list[dict]:
     if r.returncode != 0:
         # A crashed helper must never look like "no cable": surface the reason.
         detail = (r.stderr or r.stdout or "").strip()
-        print(f"{RED}设备枚举失败（辅助进程返回码 {r.returncode}）{RESET}")
-        if detail:
-            print(f"{DIM}{detail[-600:]}{RESET}")
+        low = detail.lower()
+        if "usbmuxd" in low or "apple mobile device" in low:
+            print(f"{RED}✗ 找不到 Apple 的 USB 服务（Apple Mobile Device Service）{RESET}")
+            print(f"{DIM}  这台电脑没有装苹果驱动，或者驱动服务没有运行——")
+            print("  没有它，任何工具都看不到 iPhone。")
+            print("  解决办法（任选其一，装完请重启电脑）：")
+            print("    · Microsoft Store 搜索并安装「Apple Devices」")
+            print("    · 或安装 iTunes for Windows（官网版或商店版）")
+            print("  自查：管理员 PowerShell 执行  Get-Service *Apple*")
+            print(f"        应能看到 Apple Mobile Device Service，状态为 Running。{RESET}")
+        else:
+            print(f"{RED}设备枚举失败（辅助进程返回码 {r.returncode}）{RESET}")
+            if detail:
+                print(f"{DIM}{detail[-600:]}{RESET}")
         return []
     out = (r.stdout or "").strip()
     if not out:
