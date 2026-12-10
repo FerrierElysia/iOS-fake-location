@@ -1,4 +1,4 @@
-# 把仓库源码 + 便携运行时组装成 Windows 整合包
+﻿# 把仓库源码 + 便携运行时组装成 Windows 整合包
 # 用法： .\build.ps1 -Out D:\build\fakeloc-portable-v1.6.1.zip
 param(
     [string]$Source = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)),
@@ -32,8 +32,8 @@ foreach ($d in "static", "routes") {
 Copy-Item (Join-Path $PSScriptRoot "setup.py") $app
 Copy-Item (Join-Path $PSScriptRoot "Start.cmd") $stage
 Copy-Item (Join-Path $PSScriptRoot "打开面板.cmd") $stage
-Copy-Item (Join-Path $Source "使用说明.txt") $stage -ErrorAction SilentlyContinue
-Copy-Item (Join-Path $Source "第三方组件许可.txt") $stage -ErrorAction SilentlyContinue
+Copy-Item (Join-Path $PSScriptRoot "使用说明.txt") $stage -ErrorAction SilentlyContinue
+Copy-Item (Join-Path $PSScriptRoot "第三方组件许可.txt") $stage -ErrorAction SilentlyContinue
 
 # 3) 运行时与依赖
 Copy-Item (Join-Path $Source "python") (Join-Path $stage "python") -Recurse
