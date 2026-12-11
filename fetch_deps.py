@@ -36,6 +36,14 @@ TAG_INDEX = {t: i for i, t in enumerate(TAG_LIST)}
 TAG_SET = set(TAG_LIST)
 ENV = default_environment()
 
+# Dependency name (normalised) -> version specifier that overrides whatever the
+# parent package asks for. Keep this list short and documented.
+PINS = {
+    # 4.x Windows builds ship a _cpuid_c.pyd that cannot initialise on CPython
+    # 3.12 (the loader pops a "bad image" dialog). 3.23.0 verified working.
+    "pycryptodome": "<4",
+}
+
 
 def http_get(url, timeout=180):
     last = None
@@ -149,6 +157,10 @@ def main():
         key = re.sub(r"[-_.]+", "-", name).lower()
         if key in seen:
             continue
+        # Hard pins: version 4.x of pycryptodome ships Windows binaries whose
+        # _cpuid_c.pyd fails to initialise on CPython 3.12 (Windows shows a
+        # "bad image" dialog). 3.x works, so stay on it.
+        spec = PINS.get(key, spec)
         ver, f = resolve(name, spec)
         if not f:
             failed.append((name, spec))

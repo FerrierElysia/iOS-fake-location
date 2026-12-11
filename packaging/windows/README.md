@@ -48,3 +48,8 @@
    删了会让设备枚举直接崩，而报错又被当成"没插手机"。别裁这几个。
 3. **zip 必须从目录内容打包**（`Compress-Archive <dist>\*`），
    不要打包外层文件夹，否则用户解压后会多一层嵌套。
+4. **`pycryptodome` 必须锁在 3.x**：4.7.0 的 Windows 轮子（cp315t 与 cp39-abi3 都一样）
+   带有无法在 CPython 3.12 初始化的 `_cpuid_c.pyd`，直接 import 报
+   `SystemError: initialization of _cpuid_c failed`，更糟的是会弹出系统的
+   "python.exe - 损坏的映像" 对话框（错误状态 0xc0e90002）。
+   `fetch_deps.py` 里已加 `PINS = {"pycryptodome": "<4"}`，3.23.0 实测 AES 往返正常。
