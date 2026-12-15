@@ -166,11 +166,14 @@ def require_device() -> list[dict]:
             print('       Restart-Service "Apple Mobile Device Service" -Force')
             print(f"  然后重新运行: {os.path.basename(sys.argv[0])} devices{RESET}")
         else:
-            print(f"{DIM}  1) 用数据线把手机连到这台电脑")
-            print("  2) 手机上点「信任此电脑」并输入锁屏密码")
+            print(f"{DIM}  1) 先换一根数据线（最常见原因！）")
+            print("     很多超长线/赠品线只有电源线芯，只能充电、不能传数据。")
+            print("     判断方法：插上后手机有没有弹「信任此电脑」？没弹、且")
+            print("     设备管理器里也看不到 Apple 设备 → 基本可以确定是线。")
+            print("  2) 用另一根线插上后，在手机上点「信任此电脑」并输入锁屏密码")
             print("  3) 设置 → 隐私与安全性 → 开发者模式 → 打开（需重启手机）")
-            print("  4) Windows 里看不到 Apple 设备时，先确认已安装 iTunes /")
-            print("     Apple Devices 并重启电脑（常见根因）")
+            print("  4) 线确认没问题后，再检查是否安装了 iTunes / Apple Devices")
+            print("     并重启电脑（缺驱动时 Windows 也看不到设备）")
             print(f"  然后重新运行: {os.path.basename(sys.argv[0])} devices{RESET}")
     return devs
 
