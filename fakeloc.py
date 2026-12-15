@@ -135,14 +135,43 @@ def parse_devices() -> list[dict]:
     return data if isinstance(data, list) else [data]
 
 
+def apple_device_visible_to_windows():
+    """True if Windows itself enumerates an Apple device (driver layer is up).
+
+    pnputil is present on every supported Windows 10/11; on failure we return
+    None so callers can fall back to the generic guidance.
+    """
+    try:
+        r = subprocess.run(["pnputil", "/enum-devices", "/connected"],
+                           capture_output=True, timeout=15)
+        text = (r.stdout or b"").decode("utf-8", "replace") + \
+               (r.stderr or b"").decode("utf-8", "replace")
+        return "VID_05AC" in text or "Apple" in text
+    except Exception:
+        return None
+
+
 def require_device() -> list[dict]:
     devs = parse_devices()
     if not devs:
         print(f"{YELLOW}没有检测到 iPhone。{RESET}")
-        print(f"{DIM}  1) 用数据线把手机连到这台电脑")
-        print("  2) 手机上点「信任此电脑」并输入锁屏密码")
-        print("  3) 设置 → 隐私与安全性 → 开发者模式 → 打开（需重启手机）")
-        print(f"  然后重新运行: {os.path.basename(sys.argv[0])} devices{RESET}")
+        visible = apple_device_visible_to_windows()
+        if visible:
+            print(f"{DIM}  但 Windows 已经能看到 Apple 设备——驱动是好的，")
+            print("  只是 usbmuxd 没有把它交出来。常见原因与处理：")
+            print("  1) 手机处于锁屏 / USB 受限模式：解锁，拔插一次数据线")
+            print("     手机弹出「信任此电脑」就点信任")
+            print("  2) 设置 → 面容 ID 与密码 → 「USB 配件」改成「始终允许」")
+            print("  3) 重启苹果服务（管理员 PowerShell）：")
+            print('       Restart-Service "Apple Mobile Device Service" -Force')
+            print(f"  然后重新运行: {os.path.basename(sys.argv[0])} devices{RESET}")
+        else:
+            print(f"{DIM}  1) 用数据线把手机连到这台电脑")
+            print("  2) 手机上点「信任此电脑」并输入锁屏密码")
+            print("  3) 设置 → 隐私与安全性 → 开发者模式 → 打开（需重启手机）")
+            print("  4) Windows 里看不到 Apple 设备时，先确认已安装 iTunes /")
+            print("     Apple Devices 并重启电脑（常见根因）")
+            print(f"  然后重新运行: {os.path.basename(sys.argv[0])} devices{RESET}")
     return devs
 
 
