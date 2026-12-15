@@ -1,4 +1,4 @@
-# 运行产物与本地依赖（体积大，不入库）
+﻿# 运行产物与本地依赖（体积大，不入库）
 libs/
 wheels/
 home/
@@ -13,6 +13,8 @@ __pycache__/
 daemon.out
 daemon.err
 *.txt
+!packaging/windows/使用说明.txt
+!packaging/windows/第三方组件许可.txt
 _check.js
 
 # 发行包
