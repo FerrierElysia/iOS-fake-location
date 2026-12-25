@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https://*.is.autonavi.com; connect-src https://photon.komoot.io; base-uri 'none'; form-action 'none'">
+<title>FakeLoc · iPhone</title>
+<link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="map" aria-label="地图，轻点选取位置"></main>
+<header class="float">
+ <button id="menu" data-icon="menu" aria-label="侧栏"></button><button id="search" data-icon="search">搜索地点或坐标</button>
+ <button id="settings"><i></i><span id="status">连接设置</span></button>
+</header>
+<div id="strip"><button id="single">定点</button><button id="multi">路线</button></div>
+<div id="rail">
+ <div class="stack float"><button id="layer" aria-label="底图" data-icon="layers"></button><button id="center" data-icon="focus" aria-label="居中"></button></div>
+ <div class="stack float"><button id="library" data-icon="book" aria-label="路线库"></button><button id="tune" data-icon="tune" aria-label="运动设置"></button></div>
+ <button class="float" id="follow" data-icon="nav" aria-label="跟随播放位置"></button>
+</div>
+<div id="mapHint"></div>
+<div id="dock" class="float">
+ <div id="toolBar" hidden>
+  <button data-tool="pan" data-icon="pan">浏览</button><button data-tool="draw" data-icon="pen">画线</button><button data-tool="edit" data-icon="nodes">编辑</button>
+  <button id="undo" data-icon="undo" aria-label="撤销"></button><button id="redo" data-icon="redo" aria-label="重做"></button>
+ </div>
+ <div id="pointForm" class="row">
+  <button id="coordinates" class="describe"><strong id="pointName">选中位置</strong><small id="readout"></small></button>
+  <button id="favorite" class="soft" data-icon="star" aria-label="收藏位置"></button>
+ </div>
+ <div id="routeForm" hidden>
+  <div id="routeRow" class="row"><button id="edit" class="describe"><strong id="name"></strong><small id="distance"></small></button>
+  <button id="loopBtn" data-icon="loop" aria-label="循环" class="soft"></button><button id="save" class="soft" data-icon="save" aria-label="保存路线"></button></div>
+  <button id="metrics" hidden></button>
+  <progress id="progress" value="0" max="1" hidden></progress>
+ </div>
+ <div class="buttons actions"><button class="primary" id="go"></button><button id="stop" hidden>停止</button><button id="clear">恢复原位</button></div>
+ <button id="activity" hidden><i></i><span></span><b>›</b></button>
+ <div id="ticker" hidden><span id="timer"></span></div>
+</div>
+<div id="note" role="status" hidden></div>
+<dialog id="drawer" class="drawer">
+ <div class="head"><img src="icon.png" alt="" width="38"><div><h2>FakeLoc</h2><small>3.0 · Beta 8</small></div><button data-close data-icon="close" aria-label="关闭"></button></div>
+ <div id="continuity">
+  <label class="check">后台持续运行<input id="runBackground" type="checkbox"></label>
+  <p id="bgHint"></p>
+  <button id="checkRun">查看后台记录</button>
+ </div>
+ <div id="sideActions"></div>
+ <h3>会话选项</h3>
+ <label class="check">90 秒断连<input id="auto" type="checkbox"></label>
+ <label class="check">自动跟随轨迹<input id="followOption" type="checkbox"></label>
+ <p>90 秒断连只作用于定点、暂停和路线结束。请在关闭隧道前主动恢复原位。</p>
+ <div id="sessionSummary"></div>
+</dialog>
+<dialog id="places">
+ <div class="head"><h2>查找地点</h2><button data-close>完成</button></div>
+ <form id="find"><input id="query" placeholder="地点、城市或纬度, 经度" enterkeyhint="search" maxlength="90"><button class="primary">搜索</button></form>
+ <p id="resultInfo">收藏和常用地点可以离线使用。</p><div id="hits"></div>
+</dialog>
+<dialog id="coord">
+ <div class="head"><h2>精确设点</h2><button data-close>关闭</button></div>
+ <p>使用 WGS-84 经纬度。查看后可在主界面确认设点。</p>
+ <div class="fields"><label>纬度<input id="lat" inputmode="text"></label><label>经度<input id="lng" inputmode="text"></label></div>
+ <div class="buttons"><button id="useCenter">取地图中心</button><button class="primary" id="locate">在地图查看</button></div>
+</dialog>
+<dialog id="layers">
+ <div class="head"><h2>地图底图</h2><button data-close>完成</button></div>
+ <div id="baseChoices"></div><label class="check">高德强制使用 WGS-84<input type="checkbox" id="raw"></label>
+ <p>默认按区域转换高德图上的坐标。仅在边界处需要校正时开启强制模式。在线底图会向地图服务请求当前视野的图块。</p>
+</dialog>
+<dialog id="motion">
+ <div class="head"><h2>运动与循环</h2><button data-close>取消</button></div>
+ <div class="tabs" id="modes"><button>跑步</button><button>步行</button><button>骑行</button><button>驾车</button></div>
+ <div class="fields">
+  <label>速度 · km/h<input id="speed" type="number" min=".1" max="300" step="any" inputmode="decimal"></label>
+  <label>配速 · 分:秒 / km<input id="pace" placeholder="6:00"></label>
+ </div>
+ <div id="gait">
+  <div class="fields"><label>步频 · 步/分<input id="cadence" type="number" min="40" max="240" step="any" inputmode="decimal"></label><label>步幅 · 米/步<input id="stride" type="number" min=".01" step="any" inputmode="decimal"></label></div>
+  <p>调整步幅或步频会同步速度。调整速度会重算步幅。仅模拟位置变化，不写入系统计步或健康记录。</p>
+ </div>
+ <label class="check">循环路线<input id="loop" type="checkbox"></label>
+ <label class="inline">目标圈数 · 0 为不限<input id="rounds" type="number" min="0" max="999" inputmode="numeric"></label>
+ <label class="check">固定速度与轨迹<input id="fixed" type="checkbox"></label>
+ <div id="fluctuate">
+  <label class="inline" id="driftLabel">配速波动 · %<input id="drift" type="number" min="0" max="30" step="any" inputmode="decimal"></label>
+  <label class="check">模拟坐标偏移<input id="jitter" type="checkbox"></label>
+  <label class="inline">偏移标准差 · 米<input id="offset" type="number" min="0" max="30" step="any" inputmode="decimal"></label>
+ </div>
+ <p id="motionTip"></p>
+ <div class="buttons"><button id="defaultMode">模式默认值</button><button id="apply" class="primary">应用设置</button></div>
+</dialog>
+<dialog id="editor">
+ <div class="head"><h2>路线工具</h2><button data-close>完成</button></div>
+ <p id="routeInfo"></p><div class="tools">
+ <button id="fresh">新建路线</button><button id="openLibrary">路线库</button><button id="saveAs">另存为</button><button id="reverse">反转路线</button><button id="appendCenter">加入中心点</button><button id="empty">清空节点</button>
+ <button id="import">导入文件</button><button id="json">导出 JSON</button><button id="gpx">导出 GPX</button>
+ <button id="demo">载入示例</button><button id="rehearse">本地演练</button><button id="restart">回到起点</button>
+ </div><p>画线模式中轻点加点，按住拖动画线。编辑时可拖动节点、点节点删除、点线段附近插入。双指缩放，切回浏览可移动地图。</p>
+</dialog>
+<input type="file" id="file" hidden>
+<dialog id="shelf">
+ <div class="head"><h2>路线库</h2><button data-close>完成</button></div>
+ <div class="tabs"><button id="mine">我的路线</button><button id="builtins">内置</button><button id="trash">历史版本</button></div>
+ <div id="list"></div>
+ <div class="buttons"><button id="backup">备份路线</button><button class="primary" id="importMore">导入文件</button></div>
+</dialog>
+<dialog id="runStatus">
+ <div class="head"><h2>后台运行</h2><button data-close>完成</button></div>
+ <label class="check">后台持续运行<input id="runBackgroundDetail" type="checkbox"></label>
+ <p class="tip" id="runHint"></p>
+ <h3>上次离开 FakeLoc</h3>
+ <div id="runFigures"></div>
+ <p id="runEvidence"></p>
+ <p id="runSummary"></p>
+ <p id="sourceDetail"></p>
+ <p>在前台启动路线，允许「使用 App 期间」定位。出现「后台已启用」后，切到地图查看位置变化。请保持隧道开启。强制关闭应用或系统中断仍可能停止更新。</p>
+ <p>固定点和暂停时继续维持已授权的会话。开启 90 秒断连后，到时会请求恢复。结束使用请点「恢复原位」。</p>
+</dialog>
+<dialog id="stats"><div class="head"><h2>运动数据</h2><button data-close>完成</button></div><div id="numbers"></div><p>里程沿路线累计，步数根据运动模型估算。暂停时不累计。</p><div class="buttons"><button id="backStart">回到起点</button><button id="adjust">调整运动</button></div></dialog>
+<dialog id="sheet">
+<div class="head"><h2>连接与设置</h2><button data-close>完成</button></div>
+<p class="tip" id="message"></p>
+<div class="keyrow"><span id="keyStatus"></span><button id="recheck">重新检查</button></div>
+<div id="provision">
+<h3>首次配置</h3>
+<p>先用电脑签名安装，再用数据线连接。打开 Windows 首次配置工具，输入下方确认码，待资料传入后完成导入。</p>
+<div id="proof"></div>
+<div class="buttons"><button id="request">生成确认码</button><button id="accept" class="primary">完成导入</button></div>
+</div>
+<div id="tunnel">
+<h3>本机连接</h3>
+<p>请允许本地网络。只用蜂窝时保持数据开启，iOS 可能限制本机配对服务。</p>
+<div class="tabs"><button id="wgMode">WireGuard</button><button id="extMode">其他回环隧道</button></div>
+<div id="wgSteps">
+<p>① 在 AmneziaWG 或 WireGuard 导入「我的 iPhone → FakeLoc → <b>FakeLoc5.conf</b>」，先保持关闭。</p>
+<div class="buttons"><button id="profile">生成配置</button><button id="discardProfile">删除临时文件</button></div>
+<p id="profileTip"></p>
+<div class="preparebox">
+<button class="primary" id="prepare">② 准备连接</button>
+<p id="linkNote" role="status"></p></div>
+<p>③ 开启 FakeLoc5 后回到这里，点「连接本机」。</p>
+</div><p id="extTip" hidden>仅适用于已能将 10.7.0.1 回送本机的工具，普通 VPN 不适用。</p>
+<div class="buttons"><button class="primary" id="connect">连接本机</button><button id="mount">挂载映像</button></div>
+<div class="lookup"><span id="endpointNote" role="status"></span><button id="lookup">查本机端口</button></div>
+<p role="alert" id="diagnostic" hidden></p>
+<details><summary>手动指定端口（留空自动）</summary><div class="row">10.7.0.1 端口 <input type="number" id="port" placeholder="自动" min="1024" max="65535"></div></details>
+</div>
+<label class="check">前台手动检测定位来源<input type="checkbox" id="observe"></label>
+<p id="source"></p>
+<p>仅检查系统模拟标记，不记录真实轨迹。后台持续运行在侧栏单独控制，实际模拟时默认开启。</p>
+<h3>恢复与断连</h3><p>90 秒开关只作用于固定点、暂停和路线结束。启用后到时会请求恢复并断开，后台挂起时可能延后。使用完请主动恢复原位，再关闭 VPN。</p>
+<button class="danger" id="erase">移除本机配对</button>
+<p class="foot">FakeLoc 3.0.0 Beta 8 · 仅用于已授权的设备测试</p>
+</dialog>
+
+<dialog id="logs"><div class="head"><h2>会话记录</h2><button data-close>完成</button></div>
+<p>保留最近一次播放的记录，关闭应用后清空。默认导出仅含统计和设置。勾选精确坐标后可导入还原路线。</p>
+<div id="report"></div><label class="check">导出时包含名称和精确坐标<input type="checkbox" id="include"></label>
+<div class="buttons"><button id="compare">对比两份记录</button><button id="logExport" class="primary">导出 JSON</button></div>
+<input type="file" id="logFiles" multiple hidden accept=".json"><div id="diff"></div></dialog>
+<dialog id="prompt"><h2 id="title"></h2><p id="ask"></p><input id="rename" hidden maxlength="60"><div class="buttons"><button data-close>取消</button><button class="primary" id="yes">确定</button></div></dialog>
+<script src="leaflet.js"></script><script src="regions.js"></script><script src="geo.js"></script><script src="examples.js"></script><script src="app.js"></script><script src="library.js"></script><script src="journal.js"></script><script src="screen.js"></script><script src="session.js"></script>
+</body></html>
