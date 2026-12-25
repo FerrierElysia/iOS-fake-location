@@ -1,0 +1,65 @@
+﻿FakeLoc 2.1.1 额外组件说明
+
+坐标转换区域近似数据来自 Natural Earth，1:50m Admin 0 Countries，公有领域。
+https://www.naturalearthdata.com/about/terms-of-use/
+仅用于计算是否转换，非精确边界。来源文件链接保留在 app/static/regions.js。
+手机端使用 Leaflet 1.9.4，许可见 app/mobile/LICENSE.txt。
+二维码由 Segno 1.6.6 本地生成，许可见 app/segno/LICENSE。
+https://pypi.org/project/segno/1.6.6/
+发行包未收录 PyWin32.chm、部分 Windows 示例、开发头文件及测试用例。
+
+桌面客户端使用 Microsoft.Web.WebView2 SDK 1.0.3537.50。
+随附的 Core、WinForms 与 x64 Loader 组件及其许可、声明见
+app\desktop\LICENSE.txt 和 app\desktop\NOTICE.txt。
+WinForms 宿主源码、图标源码、构建脚本和组件来源见 app\desktop。
+本机提供 .NET Framework 和 WebView2 Runtime。桌面宿主未做发布者代码签名。
+本版本保留基础包的 Python、第三方依赖、内置路线、Leaflet 和镜像缓存。
+在对外发行前，请单独核对包含的镜像、SDK、地图服务及各项依赖的分发条件。
+
+以下保留原版 1.6.7 自带的第三方说明
+--------------------------------------------------------
+第三方组件与许可说明
+========================================
+
+本便携包内含以下第三方开源组件。为遵守其许可条款，随包附带了各组件
+原始的 Python 源码（位于 app\libs\ 下，未做修改）及其元数据
+（app\libs\*.dist-info\ 中的 LICENSE / METADATA 文件）。
+
+主要组件：
+
+  Python 3.12 (python\)
+      许可：Python Software Foundation License
+      来源：https://www.python.org/
+
+  pymobiledevice3 11.67.2 (app\libs\pymobiledevice3)
+      许可：GNU General Public License v3.0
+      来源：https://github.com/doronz88/pymobiledevice3
+      说明：本包以未修改的形式分发其源码，符合 GPLv3 的源码提供要求。
+
+  qh3 (app\libs\qh3)            MIT
+  cryptography (app\libs\cryptography)   Apache-2.0 / BSD-3-Clause
+  pywin32 (app\libs\win32 等)    PSF-2.0
+  psutil                         BSD-3-Clause
+  requests / urllib3             Apache-2.0 / MIT
+  defusedxml                     PSF-2.0
+  construct                      MIT
+  certifi                        MPL-2.0
+  Leaflet 1.9.4 (app\static\leaflet)  BSD-2-Clause
+      来源：https://leafletjs.com/
+
+其余依赖的许可信息见各 *.dist-info 目录中的 METADATA 文件。
+
+------------------------------------------------------------------
+关于 GPL 的提示（请务必阅读）
+
+pymobiledevice3 采用 GPLv3。因此：
+
+1. 再分发本包时，必须一并提供其完整源码（本包已包含在 app\libs 中），
+   并保留本说明文件与相关许可文本；
+2. 若你修改了 pymobiledevice3 的代码再分发，必须同样以 GPLv3 公开修改后的源码；
+3. 若将本包用于商业发行，请先自行确认 GPLv3 的合规性，或考虑替换为
+   许可更宽松的定位注入方案。
+
+------------------------------------------------------------------
+本工具自身（fakeloc）的代码位于 app\ 下的 *.py 与 static\，未使用
+上述组件的代码，仅通过公开接口调用。

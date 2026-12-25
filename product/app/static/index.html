@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="fakeloc-session" content="__SESSION__">
+<title>FakeLoc 2.1 · 路线工作台</title>
+<link rel="stylesheet" href="/static/leaflet/leaflet.css">
+<link rel="stylesheet" href="/static/panel.css">
+</head><body>
+<header>
+  <div class="logo"><svg viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="11" fill="#2855df"/><path d="M10 25L14 13 26 10 22 22Z" stroke="white" stroke-width="2.5" stroke-linejoin="round"/><path d="M10 25L18 17 22 22Z" fill="#9fddff"/><circle cx="18" cy="17.5" r="2.6" fill="white"/></svg>FakeLoc<small>2.1</small></div>
+  <div class="sep"></div>
+  <button id="device" title="设备选择与连接诊断"><i class="dot"></i><span id="deviceText">本地演练</span><i data-icon="down"></i></button>
+  <div class="grow"></div>
+  <button id="mobile" title="手机端路线工作台"><span class="phoneIcon" aria-hidden="true"></span><span>手机端</span></button>
+  <button id="logs" title="会话记录与导出"><i data-icon="activity"></i><span>会话</span></button>
+  <button id="settings" title="版本管理与使用说明"><i data-icon="settings"></i><span>设置</span></button>
+  <button id="recover" class="restore"><i data-icon="shield"></i><span id="recoverText">结束演练</span></button>
+</header>
+<div hidden id="stageStatus" role="status"><span></span><button id="cancelLink">取消连接</button></div>
+<div id="alert" role="alert" hidden></div>
+<main>
+ <section id="stage">
+  <div id="map"></div>
+  <div id="mapTop">
+   <form id="searchForm" class="surface"><i data-icon="search"></i><input id="query" aria-label="搜索地点" placeholder="搜索地点或输入纬度, 经度" autocomplete="off"><button title="搜索" id="go"><i data-icon="arrow"></i></button>
+    <div id="hits" hidden></div>
+   </form>
+   <button id="layers" class="surface"><i data-icon="layers"></i><span id="mapName">坐标网格</span><i data-icon="down"></i></button>
+  </div>
+  <div id="mapHint">拖动地图平移，滚轮缩放</div>
+  <div class="surface" id="zoom"><button id="fit" title="全程视图"><i data-icon="fit"></i></button><button id="plus" title="放大"><i data-icon="plus"></i></button><button id="minus" title="缩小"><i data-icon="minus"></i></button></div>
+  <div id="toolbox" class="surface">
+    <button data-tool="pan" class="chosen" title="平移地图"><i data-icon="hand"></i><span>浏览</span></button>
+    <button data-tool="set" title="点击地图设点"><i data-icon="pin"></i><span>设点</span></button>
+    <button data-tool="draw" title="点选或按住拖画"><i data-icon="pen"></i><span>画线</span></button>
+    <button data-tool="edit" title="拖动节点，点击节点删除"><i data-icon="nodes"></i><span>编辑</span></button>
+    <div class="sep"></div>
+    <button id="undo" title="撤销上一步"><i data-icon="undo"></i></button><button id="empty" title="清空当前画布"><i data-icon="trash"></i></button>
+  </div>
+  <span id="cross"></span>
+  <div id="position">WGS-84</div>
+ </section>
+ <aside id="rail">
+  <section class="railTop">
+   <div class="row spread"><h2>当前路线</h2><button id="library" class="text"><i data-icon="folder"></i>路线库</button></div>
+   <div id="current" class="row">
+    <div class="routeIcon"><i data-icon="route"></i></div>
+    <div class="grow"><b id="title">未选择路线</b><div id="meta">0 个点</div></div>
+    <button id="save" title="保存路线"><i data-icon="save"></i>保存</button>
+   </div>
+   <div class="row" id="fileTools">
+    <button id="newRoute"><i data-icon="plus"></i>新建</button>
+    <button id="import"><i data-icon="import"></i>导入</button>
+    <button id="export"><i data-icon="export"></i>导出</button>
+   </div>
+  </section>
+  <section class="controls">
+   <div class="row spread"><h2>播放设置</h2><label class="inline"><input type="checkbox" id="loop"><span class="switch"></span>循环</label></div>
+   <div class="segment modes">
+    <button data-mode="running" class="chosen"><i data-icon="run"></i>跑步</button><button data-mode="cycling"><i data-icon="bike"></i>骑行</button><button data-mode="driving"><i data-icon="car"></i>驾车</button>
+   </div>
+   <div class="row spread speedLine"><label for="speed">基础速度</label><div><input id="speed" type="number" min="0.1" max="500" step="0.1" value="10"><small>km/h</small></div></div>
+   <input id="slider" type="range" min="0.5" max="30" step="0.5" value="10" aria-label="速度滑块">
+   <div class="row spread option"><div>固定速度<div class="secondary">关闭速度波动与偏移，便于重复测试</div></div><label class="inline"><input type="checkbox" aria-label="固定速度" id="fixed" checked><span class="switch"></span></label></div>
+   <div id="jitterRow" class="row spread option" hidden>模拟位置偏移<label class="inline"><input id="jitter" aria-label="模拟位置偏移" type="checkbox"><span class="switch"></span></label></div>
+   <div class="row spread option" id="coordRow"><h2>坐标设点</h2><button id="presets" class="text">常用地点<i data-icon="down"></i></button></div>
+   <form id="coords"><input id="lat" aria-label="纬度" placeholder="纬度" inputmode="decimal"><input id="lng" aria-label="经度" placeholder="经度" inputmode="decimal"><button id="sendPoint" title="设为此位置"><i data-icon="pin"></i>设点</button></form>
+   <div class="row spread idleLine"><label for="idle" title="仅设备会话生效，暂停进度保留">90s 断连</label><label class="inline"><span id="idleHint">设备空闲时</span><input id="idle" aria-label="90s 断连" type="checkbox" checked><span class="switch"></span></label></div>
+   <p id="safety">本地演练只在此窗口中运行，不会改变手机位置。</p>
+  </section>
+  <section class="transport">
+   <div class="row spread"><strong id="phase">准备就绪</strong><span id="timer">00:00:00</span></div>
+   <div class="progress"><i id="progress"></i></div>
+   <div class="row stats"><div><b id="mileage">0.00</b> km<small>累计里程</small></div><div><b id="laps">0</b><small>完成圈数</small></div><div><b id="liveSpeed">0</b> km/h<small>实时速度</small></div></div>
+   <div id="pace" hidden></div>
+   <div class="row buttons"><button id="reset" title="回到起点"><i data-icon="reset"></i></button><button id="play" class="primary"><i data-icon="play"></i>开始演练</button><button id="stop" title="停止播放" disabled><i data-icon="stop"></i>停止</button></div>
+  </section>
+ </aside>
+</main>
+<div id="toast" role="status" hidden></div>
+<dialog id="modal"><div class="row spread"><h1 id="heading"></h1><button id="close" title="关闭"><i data-icon="close"></i></button></div><div id="content"></div></dialog>
+<input id="file" type="file" accept=".gpx,.json,.kml" hidden>
+<script src="/static/leaflet/leaflet.js"></script>
+<script src="/static/icons.js"></script>
+<script src="/static/regions.js"></script>
+<script src="/static/map.js"></script>
+<script src="/static/panel.js"></script>
+<script src="/static/workspace.js"></script>
+</body></html>

@@ -4,3 +4,6 @@
 *.py text eol=lf
 *.bat text eol=crlf
 *.cmd text eol=crlf
+
+# package.py compares untouched upstream files byte for byte.
+product/** -text

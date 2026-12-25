@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FakeLoc · 随行路线</title>
+<meta name="theme-color" content="#102645"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="mobile.css">
+</head><body>
+<header><img src="icon.png" width="32" height="32" alt=""><b>FakeLoc</b><span>随行路线</span><button id="help">使用说明</button></header>
+<main><div id="map"></div><nav><button id="layer">切换底图</button><button id="center">全程视图</button></nav><div id="note" role="status">轻触地图追加节点，拖动节点可微调</div></main>
+<section><div class="line"><b id="name">示例路线</b><span id="distance"></span></div>
+<div class="tools"><button id="fresh">新建</button><button id="undo">撤销</button><button id="import">导入</button><button id="export">导出</button></div>
+<div class="line"><label>速度 <input type="number" inputmode="decimal" id="speed" value="10" min=".1" max="500"> km/h</label><label><input type="checkbox" id="loop"> 循环</label></div>
+<progress id="progress" max="1" value="0"></progress>
+<div class="line"><strong id="meter">0 m</strong><span id="time">00:00 · 0 圈</span></div>
+<div class="line"><button id="play">开始演练</button><button id="reset">回到起点</button></div>
+<small>仅在手机网页内运行，不改变系统定位。</small></section>
+<input id="file" type="file" accept=".json,.gpx,.kml" hidden>
+<script src="leaflet.js"></script><script src="app.js"></script></body></html>
